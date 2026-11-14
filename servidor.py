@@ -141,9 +141,32 @@ def _salvar_config(modo: str, dados: dict) -> dict:
     return {**novo, **extra, "proxima_busca": agenda.proxima(modo)}
 
 
+# Só estes arquivos são entregues. Antes o servidor entregava a pasta inteira (e escuta em 0.0.0.0):
+# qualquer pessoa na rede lia /notificacoes.json (token do Telegram), os CSVs, o código e o .git.
+PAGINAS_PUBLICAS = {
+    "/anuncios.html", "/anuncios_venda.html", "/configuracao.html", "/configuracao_venda.html",
+    "/dfimoveis_receber.html", "/status_busca.js",
+}
+
+
+def _caminho_publico(caminho: str) -> bool:
+    import urllib.parse
+    return urllib.parse.unquote(caminho.split("?", 1)[0].split("#", 1)[0]) in PAGINAS_PUBLICAS
+
+
 class Handler(http.server.SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=DIRETORIO, **kwargs)
+
+    def _negar(self):
+        self.send_response(404)
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
+    def do_HEAD(self):
+        if not _caminho_publico(self.path):
+            return self._negar()
+        super().do_HEAD()
 
     def do_GET(self):
         if self.path == "/api/config":
@@ -155,6 +178,14 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if self.path.split("?")[0] == "/api/status-busca":
             self._responder_json(_status_busca("venda" if "modo=venda" in self.path else "aluguel"))
             return
+        if self.path.split("?", 1)[0] == "/":
+            self.send_response(302)
+            self.send_header("Location", "/anuncios.html")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+        if not _caminho_publico(self.path):
+            return self._negar()
         super().do_GET()
 
     def do_POST(self):
