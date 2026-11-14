@@ -4,4 +4,4 @@ Description=Procurador de Imóveis — busca periódica nos sites
 [Service]
 Type=oneshot
 WorkingDirectory=__DIR__
-ExecStart=__DIR__/.venv/bin/python main.py
+ExecStart=__DIR__/.venv/bin/python -m procurador.jobs.aluguel

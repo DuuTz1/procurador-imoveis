@@ -1,3 +1,8 @@
+# TODOS os dados de execução (CSVs, páginas geradas, histórico, estado, logs, travas, config pessoal, token)
+# ficam em dados/ (procurador/nucleo/caminhos.py). As linhas abaixo cobrem também o layout antigo
+# (arquivos soltos na raiz), pra nada vazar se alguém rodar uma cópia antiga.
+dados/
+
 # segredos e configuração pessoal
 notificacoes.json
 notificacoes_enviadas.json

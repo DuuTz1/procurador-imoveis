@@ -23,7 +23,7 @@ PROIBIDOS = [
     ".env", ".env.*", "dfimoveis_bloqueio.json", "rechecagem_descricoes.json",
     "quintoandar_ids_vistos*.txt", "olx_cidade_revisada.txt", "relatorio_harness.*", "*.pyc",
 ]
-PASTAS_PROIBIDAS = (".venv/", "backups/", "harness_cache/", "importar_dfimoveis/", "__pycache__/")
+PASTAS_PROIBIDAS = ("dados/", ".venv/", "backups/", "harness_cache/", "importar_dfimoveis/", "__pycache__/")
 TAMANHO_MAX = 500 * 1024
 BINARIOS_OK = {".png", ".jpg", ".jpeg", ".gif", ".ico", ".svg", ".webp"}
 

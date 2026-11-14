@@ -4,4 +4,4 @@ Description=Procurador de Imóveis — completa fotos/descrição pendentes do O
 [Service]
 Type=oneshot
 WorkingDirectory=__DIR__
-ExecStart=__DIR__/.venv/bin/python olx_completar.py
+ExecStart=__DIR__/.venv/bin/python -m procurador.jobs.olx_completar
