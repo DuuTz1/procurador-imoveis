@@ -4,6 +4,7 @@ do aluguel pela descrição. Só toca nessas linhas; faz backup antes; idempoten
 
     ./.venv/bin/python -m procurador.manutencao.corrigir_titulos_zap
 """
+import os
 import shutil
 from datetime import datetime
 from pathlib import Path
@@ -16,7 +17,7 @@ from procurador.web.gerar_pagina import gerar as gerar_pagina
 from procurador.nucleo.store import carregar_todos, salvar_todos
 from procurador.nucleo import caminhos
 
-ALUGUEL, VENDA = "anuncios.csv", "anuncios_venda.csv"
+ALUGUEL, VENDA = caminhos.arquivo("anuncios.csv"), caminhos.arquivo("anuncios_venda.csv")  # em dados/ (antes: relativos à raiz)
 
 
 def corrigir_titulos(linhas):
@@ -34,7 +35,7 @@ def _main():
     backup = Path(caminhos.pasta("backups")) / f"pre_titulos_zap_{datetime.now():%Y%m%d_%H%M%S}"
     backup.mkdir(parents=True, exist_ok=True)
     for arq in (ALUGUEL, VENDA):
-        shutil.copy2(arq, backup / arq)
+        shutil.copy2(arq, backup / os.path.basename(arq))  # basename: "backup / caminho_absoluto" viraria o próprio caminho
     for arq in (ALUGUEL, VENDA):
         linhas = carregar_todos(arq)
         n, revisar = corrigir_titulos(linhas)

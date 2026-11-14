@@ -579,12 +579,13 @@ def testar_csv_antigo():
         check("csv antigo: legível e alinhado depois de salvar_um",
               [l["id"] for l in linhas] == ["1", "2"] and linhas[0]["condominio"] == "50" and linhas[1]["preco_num"] == "200"
               and linhas[0]["condominio_status"] == "")
-    for caminho in ("anuncios.csv", "anuncios_venda.csv"):
+    for nome in ("anuncios.csv", "anuncios_venda.csv"):
+        caminho = caminhos.arquivo(nome)  # os dados ficam em dados/ (antes: na raiz; o teste pulava em silêncio)
         if os.path.exists(caminho):
             with open(caminho, newline="", encoding="utf-8") as f:
                 cabecalho = next(csv.reader(f))
             linhas = store.carregar_todos(caminho)
-            check(f"csv real {caminho}: legível ({len(linhas)} linhas) com todas as colunas", (not linhas or all(c in linhas[0] for c in store.CAMPOS)) and  # instalação nova: CSV vazio
+            check(f"csv real {nome}: legível ({len(linhas)} linhas) com todas as colunas", (not linhas or all(c in linhas[0] for c in store.CAMPOS)) and  # instalação nova: CSV vazio
                   all(c in store.CAMPOS for c in cabecalho), cabecalho)
 
 
