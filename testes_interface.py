@@ -580,7 +580,7 @@ def testar_csv_antigo():
             with open(caminho, newline="", encoding="utf-8") as f:
                 cabecalho = next(csv.reader(f))
             linhas = store.carregar_todos(caminho)
-            check(f"csv real {caminho}: legível ({len(linhas)} linhas) com todas as colunas", all(c in linhas[0] for c in store.CAMPOS) and
+            check(f"csv real {caminho}: legível ({len(linhas)} linhas) com todas as colunas", (not linhas or all(c in linhas[0] for c in store.CAMPOS)) and  # instalação nova: CSV vazio
                   all(c in store.CAMPOS for c in cabecalho), cabecalho)
 
 
