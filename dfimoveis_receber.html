@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="pt-br"><head><meta charset="utf-8"><title>Procurador — DF Imóveis</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+ body{font-family:system-ui,sans-serif;max-width:720px;margin:32px auto;padding:0 16px;line-height:1.5;color:#222;background:#fafafa}
+ .botao{display:inline-block;background:#1d5fa8;color:#fff;padding:10px 16px;border-radius:8px;text-decoration:none;font-weight:700;cursor:grab}
+ #resultado{margin:18px 0;padding:14px;border-radius:8px;background:#fff;border:1px solid #ddd;min-height:24px}
+ #resultado.ok{border-color:#2e9e5b;background:#eefaf2} #resultado.erro{border-color:#c0392b;background:#fdf0ee}
+ ol li{margin:6px 0} code{background:#eee;padding:1px 5px;border-radius:4px}
+ @media (prefers-color-scheme: dark){body{background:#181818;color:#ddd}#resultado{background:#222;border-color:#444}#resultado.ok{background:#16301f}#resultado.erro{background:#3a1c18}code{background:#333}}
+</style></head><body>
+<h1>DF Imóveis → Procurador</h1>
+<div id="resultado">Aguardando uma página do DF Imóveis…</div>
+<h2>Como usar</h2>
+<ol>
+ <li>Arraste este botão para a barra de favoritos do navegador (só na primeira vez):
+     <a class="botao" id="bookmarklet" href="#">📥 Enviar ao Procurador</a></li>
+ <li>Abra no DF Imóveis a busca que interessa, por exemplo
+     <a href="https://www.dfimoveis.com.br/aluguel/df/todos/casa?quartos=3" target="_blank" rel="noopener">casas para alugar no DF, 3 quartos</a>
+     (repita com 4 e 5 quartos, e avance as páginas).</li>
+ <li>Em cada página, clique no favorito <b>📥 Enviar ao Procurador</b>. Esta aba mostra quantos anúncios foram lidos.</li>
+ <li>Opcional: abra um anúncio e clique no favorito também — aí entram a descrição (filtros de pet / lote), as fotos e o condomínio.</li>
+</ol>
+<p>O sistema não navega no DF Imóveis sozinho (o site barra acesso automatizado): ele só lê a página que você abriu.
+Quem aparece nas páginas enviadas é salvo/atualizado; ninguém é removido por não estar nelas.</p>
+<script>
+(function () {
+  var aqui = location.origin;
+  var codigo = "(function(){var h=document.documentElement.outerHTML,u=location.href,w=window.open('" + aqui + "/dfimoveis_receber.html','procurador_dfimoveis');"
+    + "if(!w){alert('O navegador bloqueou a janela do Procurador. Permita pop-ups para este site e clique de novo.');return;}"
+    + "var n=0,t=setInterval(function(){n++;try{w.postMessage({tipo:'dfimoveis',url:u,html:h},'" + aqui + "');}catch(e){}if(n>40)clearInterval(t);},400);"
+    + "window.addEventListener('message',function(e){if(e.origin==='" + aqui + "'&&e.data==='recebido')clearInterval(t);});})();";
+  document.getElementById('bookmarklet').href = 'javascript:' + encodeURIComponent(codigo);
+  document.getElementById('bookmarklet').addEventListener('click', function (e) { e.preventDefault(); alert('Arraste este botão para a barra de favoritos e clique nele estando numa página do DF Imóveis.'); });
+  var el = document.getElementById('resultado'), vistos = {};
+  window.addEventListener('message', function (e) {
+    if (!/^https:\/\/(www\.)?dfimoveis\.com\.br$/.test(e.origin) || !e.data || e.data.tipo !== 'dfimoveis') return;
+    e.source.postMessage('recebido', e.origin);
+    var chave = e.data.url + '|' + e.data.html.length;
+    if (vistos[chave]) return;
+    vistos[chave] = 1;
+    el.className = ''; el.textContent = 'Recebendo ' + e.data.url + ' …';
+    fetch('/api/importar-dfimoveis', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url: e.data.url, html: e.data.html }) })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        el.className = j.ok ? 'ok' : 'erro';
+        el.textContent = (j.ok ? '✔ ' : '✖ ') + j.mensagem + (j.tem_proxima ? ' Esta busca tem mais páginas: avance no DF Imóveis e clique de novo.' : '');
+      })
+      .catch(function (err) { el.className = 'erro'; el.textContent = '✖ Falha ao falar com o Procurador: ' + err; });
+  });
+})();
+</script>
+</body></html>

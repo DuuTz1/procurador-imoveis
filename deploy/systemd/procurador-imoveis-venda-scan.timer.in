@@ -1,0 +1,15 @@
+[Unit]
+Description=Roda a busca de imóveis à venda de 3 em 3 horas, das 5h05 às 23h05
+
+[Timer]
+# de 3 em 3 horas, às :05 — logo depois do scan de aluguel da mesma hora (que roda
+# em cheia e leva 2-4 min). Os dois usam a mesma trava de arquivo (bloqueio.py) e a
+# venda segura ela por 70-108 min, então começando às :05 ela termina entre :15 e
+# :55 da hora seguinte: atrasa no máximo um aluguel (que espera até 100 min e nunca
+# é pulado), nunca dois seguidos. A de 23:05 não atrasa nada (não há aluguel de madrugada).
+# Venda muda mais devagar que aluguel, por isso o intervalo maior.
+OnCalendar=*-*-* 05,08,11,14,17,20,23:05:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

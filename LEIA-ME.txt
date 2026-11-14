@@ -1,0 +1,64 @@
+PROCURADOR DE IMÓVEIS
+======================
+
+Programa que busca casas no DF para ALUGAR e para COMPRAR (casa ou
+lote/terreno) em vários sites — OLX, DF Imóveis, Invicta Imóveis,
+QuintoAndar, ZAP Imóveis, WImóveis, Chaves na Mão e Netimóveis — e
+junta tudo em duas páginas (uma de aluguel, uma de venda), com fotos,
+mapa, filtros e um jeito de configurar o que você quer (preço,
+quartos, se aceita pet, tamanho do lote, etc.).
+
+COMO INSTALAR
+-------------
+
+1. Descompacte esta pasta em qualquer lugar do computador.
+
+2. Windows: dê dois cliques em          instalar_e_rodar.bat
+   Linux/Mac: abra um terminal nesta pasta e rode:
+                                          bash instalar_e_rodar.sh
+
+3. Na primeira vez, isso vai:
+   - procurar o Python 3.10 ou mais novo e, se não tiver, tentar
+     instalar sozinho (no Windows pelo winget; no Linux pelo apt, dnf,
+     pacman ou zypper — pode pedir sua senha). Se não conseguir, abre
+     a página de download: instale marcando "Add python.exe to PATH"
+     e rode o instalador de novo;
+   - baixar as bibliotecas que o programa precisa;
+   - baixar o navegador usado pra ler os anúncios (pode demorar alguns
+     minutos, é só na primeira vez);
+   - abrir uma aba no navegador com a página de configuração;
+   - começar as primeiras buscas (aluguel e venda) sozinho.
+
+4. Na aba que abriu, ajuste o que você quer (preço máximo, quartos
+   mínimo, se aceita pet) e clique em "Salvar". Depois clique em
+   "← Voltar aos anúncios" — a lista vai se preenchendo sozinha
+   conforme a busca for terminando (demora alguns minutos; a de venda
+   demora bem mais, porque traz muito mais anúncios).
+
+   As duas páginas:
+     Aluguel: http://localhost:8001/anuncios.html
+     Venda:   http://localhost:8001/anuncios_venda.html
+   (tem um link no topo de uma pra outra, e cada uma tem o seu
+   "⚙ Configuração")
+
+5. Deixe a janela preta (terminal) aberta enquanto estiver usando — é
+   o programa rodando. Enquanto ela estiver aberta, ele busca de novo
+   sozinho: aluguel de hora em hora, venda de 3 em 3 horas (das 5h às
+   23h). Pra fechar tudo, feche essa janela.
+
+COMO USAR DEPOIS DA PRIMEIRA VEZ
+---------------------------------
+
+É só rodar o mesmo arquivo de novo (instalar_e_rodar.bat ou .sh) — da
+segunda vez em diante é rápido, ele só confere que está tudo certo e
+já sobe o programa direto em http://localhost:8001/anuncios.html
+
+Pra buscar na hora (sem esperar a próxima busca automática), tem um
+botão "Salvar e buscar agora" na página de configuração.
+
+DÚVIDAS
+-------
+
+O programa roda inteiro no seu computador — não manda nada pra
+nenhum servidor externo, só acessa os sites de imóveis pra ler os
+anúncios públicos deles. Detalhes técnicos estão no README.md.

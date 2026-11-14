@@ -1,0 +1,11 @@
+[Unit]
+Description=Roda a busca de imóveis de hora em hora, das 5h às 23h
+
+[Timer]
+# de hora em hora, das 05:00 às 23:00 — pausado de meia-noite às 5h da manhã,
+# pra já ter dado atualizados às 6h sem rodar buscas de madrugada à toa
+OnCalendar=*-*-* 05..23:00:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

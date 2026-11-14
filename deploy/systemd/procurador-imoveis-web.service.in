@@ -1,0 +1,14 @@
+[Unit]
+Description=Procurador de Imóveis — servidor web local
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=__DIR__
+ExecStart=/usr/bin/python3 __DIR__/servidor.py
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

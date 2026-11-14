@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Configuração — Procurador de Imóveis</title>
+<style>
+  :root { color-scheme: light dark; }
+  body {
+    margin: 0; padding: 24px; background: #f4f4f2; color: #1a1a1a;
+    font-family: -apple-system, system-ui, sans-serif;
+  }
+  .voltar {
+    display: inline-block; margin-bottom: 14px; color: #2d7dd2; text-decoration: none;
+    font-size: .85rem;
+  }
+  .voltar:hover { text-decoration: underline; }
+  h1 { font-size: 1.4rem; margin: 0 0 4px; }
+  .resumo { color: #666; margin: 0 0 20px; font-size: .88rem; }
+  .painel {
+    max-width: 480px; background: #fff; border-radius: 10px; padding: 22px 24px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.1);
+  }
+  .campo { margin-bottom: 20px; }
+  .campo label {
+    display: block; font-weight: 600; font-size: .88rem; margin-bottom: 4px;
+  }
+  .campo .ajuda { font-size: .78rem; color: #777; margin: 2px 0 8px; }
+  .campo input[type="number"], .campo select {
+    width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid #ddd;
+    border-radius: 6px; background: #fff; color: inherit; font-size: .95rem;
+  }
+  .campo-check {
+    display: flex; align-items: flex-start; gap: 10px; margin-bottom: 18px;
+  }
+  .campo-check input { margin-top: 3px; width: 16px; height: 16px; flex-shrink: 0; }
+  .campo-check .texto label { font-weight: 600; font-size: .88rem; display: block; }
+  .campo-check .ajuda { font-size: .78rem; color: #777; margin: 2px 0 0; }
+  .acoes { display: flex; gap: 10px; align-items: center; margin-top: 24px; }
+  button {
+    padding: 9px 16px; border: none; border-radius: 6px; font-size: .88rem; cursor: pointer;
+  }
+  #salvar { background: #2d7dd2; color: #fff; font-weight: 600; }
+  #salvar:hover { background: #2568b0; }
+  #buscar-agora { background: #f0f0f0; color: #333; }
+  #buscar-agora:hover { background: #e4e4e4; }
+  #buscar-agora:disabled { opacity: .6; cursor: default; }
+  .status { font-size: .82rem; color: #17994e; margin: 0; min-height: 1.2em; }
+  .status.erro { color: #c0392b; }
+  .aviso {
+    max-width: 480px; margin-top: 16px; font-size: .78rem; color: #888; line-height: 1.5;
+  }
+  @media (prefers-color-scheme: dark) {
+    body { background: #16161a; color: #eee; }
+    .painel { background: #232327; box-shadow: none; border: 1px solid #333; }
+    .campo input[type="number"], .campo select { background: #16161a; border-color: #3a3a3a; color: inherit; }
+    .resumo, .campo .ajuda, .campo-check .ajuda, .aviso { color: #999; }
+    #buscar-agora { background: #2c2c30; color: #eee; }
+    #buscar-agora:hover { background: #38383d; }
+  }
+  #andamento { max-width: 720px; margin-top: 16px; background: #fff; border-radius: 10px; padding: 16px 20px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.1); font-size: .85rem; }
+  .and-titulo { font-weight: 600; margin: 0 0 10px; } .and-tempo { font-weight: 400; color: #777; }
+  .and-sites { border-collapse: collapse; margin-bottom: 10px; } .and-sites th, .and-sites td { text-align: left; padding: 3px 14px 3px 0; }
+  .and-sites th { color: #777; font-weight: 600; font-size: .78rem; }
+  .and-log { background: rgba(0,0,0,.06); padding: 8px 10px; border-radius: 6px; font-size: .75rem; white-space: pre-wrap; margin: 0 0 10px; }
+  .and-sub { font-weight: 600; margin: 8px 0 4px; } .and-novos { margin: 0; padding-left: 18px; line-height: 1.6; }
+  .and-novos a { color: #2d7dd2; text-decoration: none; } .and-novos span { color: #888; font-size: .75rem; }
+  @media (prefers-color-scheme: dark) { #andamento { background: #232327; box-shadow: none; border: 1px solid #333; } .and-log { background: rgba(255,255,255,.07); } }
+</style>
+</head>
+<body>
+
+<a class="voltar" href="/anuncios.html">← Voltar aos anúncios</a>
+<h1>Configuração da busca</h1>
+<p class="resumo">Esses parâmetros valem pra todos os sites, na próxima vez que a busca rodar.</p>
+
+<form class="painel" id="form-config">
+  <div class="campo">
+    <label for="preco_max">Preço máximo (R$)</label>
+    <p class="ajuda">Anúncios acima desse valor nem entram na busca.</p>
+    <input type="number" id="preco_max" min="0" step="50" required>
+  </div>
+
+  <div class="campo">
+    <label for="quartos_min">Quartos (mínimo)</label>
+    <p class="ajuda">Anúncios com menos quartos que isso nem entram na busca.</p>
+    <input type="number" id="quartos_min" min="0" step="1" required>
+  </div>
+
+  <div class="campo-check">
+    <input type="checkbox" id="exigir_aceita_pet">
+    <div class="texto">
+      <label for="exigir_aceita_pet">Esconder anúncios que não aceitam animais</label>
+      <p class="ajuda">Baseado no título e na descrição do anúncio.</p>
+    </div>
+  </div>
+
+  <div class="campo-check">
+    <input type="checkbox" id="exigir_imovel_inteiro">
+    <div class="texto">
+      <label for="exigir_imovel_inteiro">Esconder anúncios que alugam só parte do imóvel/lote</label>
+      <p class="ajuda">Casa de fundo, andar separado, lote compartilhado, etc.</p>
+    </div>
+  </div>
+
+  <div class="campo">
+    <label for="intervalo_min">Buscar automaticamente</label>
+    <p class="ajuda">De quanto em quanto tempo a busca roda sozinha (entre 5h e 23h). <span id="proxima-busca"></span></p>
+    <select id="intervalo_min">
+      <option value="60">De hora em hora</option>
+      <option value="120">A cada 2 horas</option>
+      <option value="180">A cada 3 horas</option>
+      <option value="360">A cada 6 horas</option>
+      <option value="720">2 vezes por dia (5h e 17h)</option>
+      <option value="1440">1 vez por dia (6h)</option>
+      <option value="0">Pausada (só quando eu forçar)</option>
+    </select>
+  </div>
+
+  <div class="acoes">
+    <button type="submit" id="salvar">Salvar</button>
+    <button type="button" id="buscar-agora" title="Salva a configuração e roda uma busca agora, sem esperar o horário">Forçar nova busca agora</button>
+  </div>
+  <p class="status" id="status"></p>
+</form>
+
+<div id="andamento" hidden></div>
+
+<p class="aviso">
+  Preço e quartos só afetam anúncios <strong>novos</strong> — os que já foram
+  descartados antes de baixar o mínimo de quartos não voltam sozinhos sem uma
+  busca nova. Pet e imóvel inteiro passam a valer nos anúncios novos e nos que
+  ainda não tiveram a descrição completa carregada; pra revalidar os que já
+  foram salvos, use "Forçar nova busca agora". A busca demora alguns minutos —
+  a página de anúncios se atualiza sozinha quando terminar.
+</p>
+
+<script src="/status_busca.js"></script>
+<script>
+const campos = ["preco_max", "quartos_min", "exigir_aceita_pet", "exigir_imovel_inteiro"];
+const status = document.getElementById("status");
+
+function mostrarStatus(texto, erro) {
+  status.textContent = texto;
+  status.className = "status" + (erro ? " erro" : "");
+}
+
+async function carregar() {
+  try {
+    const resp = await fetch("/api/config");
+    const config = await resp.json();
+    document.getElementById("preco_max").value = config.preco_max;
+    document.getElementById("quartos_min").value = config.quartos_min;
+    document.getElementById("exigir_aceita_pet").checked = !!config.exigir_aceita_pet;
+    document.getElementById("exigir_imovel_inteiro").checked = !!config.exigir_imovel_inteiro;
+    document.getElementById("intervalo_min").value = String(config.intervalo_min);
+    mostrarProxima(config.proxima_busca);
+  } catch (e) {
+    mostrarStatus("Não consegui carregar a configuração atual.", true);
+  }
+}
+
+function mostrarProxima(quando) {
+  document.getElementById("proxima-busca").textContent =
+    quando === "pausada" ? "Busca automática pausada." : quando ? "Próxima: " + quando + "." : "";
+}
+
+function lerFormulario() {
+  return {
+    intervalo_min: Number(document.getElementById("intervalo_min").value),
+    preco_max: Number(document.getElementById("preco_max").value),
+    quartos_min: Number(document.getElementById("quartos_min").value),
+    exigir_aceita_pet: document.getElementById("exigir_aceita_pet").checked,
+    exigir_imovel_inteiro: document.getElementById("exigir_imovel_inteiro").checked,
+  };
+}
+
+async function salvar() {
+  const resp = await fetch("/api/config", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(lerFormulario()),
+  });
+  if (!resp.ok) throw new Error("falha ao salvar");
+  const salvo = await resp.json();
+  mostrarProxima(salvo.proxima_busca);
+  if (salvo.agenda && !salvo.agenda.ok) throw new Error(salvo.agenda.mensagem);
+  return salvo;
+}
+
+document.getElementById("form-config").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  try {
+    await salvar();
+    mostrarStatus("Salvo — vale a partir da próxima busca.", false);
+  } catch (e) {
+    mostrarStatus("Não consegui salvar. Tenta de novo.", true);
+  }
+});
+
+document.getElementById("buscar-agora").addEventListener("click", async () => {
+  const botao = document.getElementById("buscar-agora");
+  botao.disabled = true;
+  try {
+    await salvar();
+    const resp = await fetch("/api/rodar-busca", { method: "POST" });
+    const dados = await resp.json();
+    if (dados.iniciado) {
+      mostrarStatus(dados.ja_rodando ? "Salvo. Já havia uma busca sua em andamento — acompanhe abaixo." : "Salvo, busca iniciada — acompanhe abaixo.", false);
+      acompanharBusca("aluguel");
+    } else {
+      mostrarStatus("Salvo, mas não consegui iniciar a busca agora.", true);
+      botao.disabled = false;
+    }
+  } catch (e) {
+    mostrarStatus("Não consegui salvar/iniciar a busca. Tenta de novo.", true);
+    botao.disabled = false;
+  }
+});
+
+carregar();
+acompanharBusca("aluguel");
+</script>
+
+</body>
+</html>

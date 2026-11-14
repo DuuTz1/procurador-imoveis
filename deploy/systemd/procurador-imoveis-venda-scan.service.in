@@ -1,0 +1,11 @@
+[Unit]
+Description=Procurador de Imóveis — busca periódica de casas/lotes à venda
+# prioridade do aluguel: se os dois forem disparados juntos (ex.: os dois horários
+# perdidos com o PC desligado, recuperados pelo Persistent=true), a venda só começa
+# depois que o scan de aluguel terminar. Não muda nada quando a venda já está rodando.
+After=procurador-imoveis-scan.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=__DIR__
+ExecStart=__DIR__/.venv/bin/python main_venda.py

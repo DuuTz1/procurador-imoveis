@@ -1,0 +1,7 @@
+[Unit]
+Description=Procurador de Imóveis — completa fotos/descrição pendentes do OLX
+
+[Service]
+Type=oneshot
+WorkingDirectory=__DIR__
+ExecStart=__DIR__/.venv/bin/python olx_completar.py

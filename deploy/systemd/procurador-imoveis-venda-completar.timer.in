@@ -1,0 +1,11 @@
+[Unit]
+Description=Completa a fila de descrições da venda às :15 e :45, das 5h às 23h
+
+[Timer]
+# fora dos minutos dos scans (aluguel em cheia, venda às :05 de 3 em 3 horas);
+# se cair durante um scan, a trava faz essa execução simplesmente pular
+OnCalendar=*-*-* 05..23:15,45:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,26 @@
+# segredos e configuração pessoal
+notificacoes.json
+notificacoes_enviadas.json
+config.json
+config_venda.json
+# dados e estado de quem roda
+anuncios*.csv
+anuncios*.html
+execucoes.jsonl
+importar_dfimoveis/
+rechecagem_descricoes.json
+quintoandar_ids_vistos*.txt
+olx_cidade_revisada.txt
+dfimoveis_bloqueio.json
+busca_manual_*.log
+# ambiente e lixo
+.venv/
+__pycache__/
+backups/
+harness_cache/
+relatorio_harness.*
+*.log
+*.lock
+.scan.lock*
+.portal_*.lock
+*.zip
