@@ -1,5 +1,6 @@
 """O servidor só pode entregar as páginas públicas: nada de segredo, dado, código ou .git.
-Roda numa pasta temporária com arquivos FALSOS. Rodar: python3 testes_servidor.py"""
+Roda em pastas temporárias com arquivos FALSOS (as páginas fixas ficam em estaticos/, as geradas
+em dados/, como no sistema real). Rodar: python -m tests.testes_servidor"""
 import http.client
 import http.server
 import os
@@ -7,24 +8,35 @@ import tempfile
 import threading
 import unittest
 
-import servidor
+from procurador.web import servidor
 
-PUBLICAS = ["anuncios.html", "anuncios_venda.html", "configuracao.html", "configuracao_venda.html",
-            "dfimoveis_receber.html", "status_busca.js"]
-PRIVADOS = ["notificacoes.json", "anuncios.csv", "anuncios_venda.csv", "config.json", "config_venda.json",
-            "servidor.py", "execucoes.jsonl", ".git/config", "dados/anuncios.csv", "backups/x.txt"]
+ESTATICAS = ["configuracao.html", "configuracao_venda.html", "dfimoveis_receber.html", "status_busca.js"]
+GERADAS = ["anuncios.html", "anuncios_venda.html"]
+PUBLICAS = ESTATICAS + GERADAS
+# privados: existem em dados/ (CSVs, token, configuração) e/ou ao lado das páginas fixas (código, .git)
+PRIVADOS_DADOS = ["notificacoes.json", "anuncios.csv", "anuncios_venda.csv", "config.json", "config_venda.json",
+                  "execucoes.jsonl", "backups/x.txt"]
+PRIVADOS_ESTATICOS = ["servidor.py", ".git/config", "segredo.txt"]
+PRIVADOS = PRIVADOS_DADOS + PRIVADOS_ESTATICOS + ["dados/anuncios.csv"]
 
 
 class TestesServidor(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.tmp = tempfile.mkdtemp()
-        for nome in PUBLICAS + PRIVADOS:
-            caminho = os.path.join(cls.tmp, nome)
-            os.makedirs(os.path.dirname(caminho), exist_ok=True)
-            with open(caminho, "w", encoding="utf-8") as f:
-                f.write("CONTEUDO-SECRETO-FALSO" if nome in PRIVADOS else "pagina publica")
-        cls.original, servidor.DIRETORIO = servidor.DIRETORIO, cls.tmp
+        cls.estaticos, cls.dados = os.path.join(cls.tmp, "estaticos"), os.path.join(cls.tmp, "dados")
+        for pasta, nomes in ((cls.estaticos, ESTATICAS + PRIVADOS_ESTATICOS), (cls.dados, GERADAS + PRIVADOS_DADOS)):
+            for nome in nomes:
+                caminho = os.path.join(pasta, nome)
+                os.makedirs(os.path.dirname(caminho), exist_ok=True)
+                with open(caminho, "w", encoding="utf-8") as f:
+                    f.write("pagina publica" if nome in PUBLICAS else "CONTEUDO-SECRETO-FALSO")
+        # um privado também dentro de estaticos/dados (caminho aninhado)
+        os.makedirs(os.path.join(cls.estaticos, "dados"), exist_ok=True)
+        with open(os.path.join(cls.estaticos, "dados", "anuncios.csv"), "w", encoding="utf-8") as f:
+            f.write("CONTEUDO-SECRETO-FALSO")
+        cls.original = (servidor.ESTATICOS, servidor.DADOS)
+        servidor.ESTATICOS, servidor.DADOS = cls.estaticos, cls.dados
         cls.srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), servidor.Handler)
         cls.porta = cls.srv.server_address[1]
         threading.Thread(target=cls.srv.serve_forever, daemon=True).start()
@@ -32,7 +44,7 @@ class TestesServidor(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):
         cls.srv.shutdown()
-        servidor.DIRETORIO = cls.original
+        servidor.ESTATICOS, servidor.DADOS = cls.original
 
     def pedir(self, caminho, metodo="GET"):
         c = http.client.HTTPConnection("127.0.0.1", self.porta, timeout=5)

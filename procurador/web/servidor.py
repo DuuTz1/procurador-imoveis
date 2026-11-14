@@ -186,9 +186,10 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         super().do_HEAD()
 
     def do_GET(self):
-        if self.path in ("/", "/index.html"):
+        if self.path.split("?", 1)[0] in ("/", "/index.html"):
             self.send_response(302)
             self.send_header("Location", "/anuncios.html")
+            self.send_header("Content-Length", "0")
             self.end_headers()
             return
         if self.path == "/api/config":
@@ -199,12 +200,6 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return
         if self.path.split("?")[0] == "/api/status-busca":
             self._responder_json(_status_busca("venda" if "modo=venda" in self.path else "aluguel"))
-            return
-        if self.path.split("?", 1)[0] == "/":
-            self.send_response(302)
-            self.send_header("Location", "/anuncios.html")
-            self.send_header("Content-Length", "0")
-            self.end_headers()
             return
         if not _caminho_publico(self.path):
             return self._negar()
