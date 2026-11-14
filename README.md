@@ -236,15 +236,28 @@ conhecido (aluguel, título, quartos, link, cidade) e reavalia as exclusões que
 e do `dados/config.json` — mudar o teto de preço passa a valer também para quem já estava na base.
 As regras de texto (pet / parte do imóvel) valem dentro de uma frase (linha ou trecho entre pontos).
 
-## DF Imóveis bloqueado pelo Cloudflare
+## DF Imóveis: como funciona e o que esperar
 
-Desde ~09/11/2026 o DF Imóveis responde com a verificação anti-robô ("Just a moment…", HTTP 403)
-a qualquer acesso automatizado, inclusive num navegador controlado. O scraper **não contorna** essa
-verificação: registra o bloqueio em `dados/dfimoveis_bloqueio.json` e só tenta de novo depois de 6 h, 12 h
-e então a cada 24 h (antes eram ~18 pedidos por hora batendo no bloqueio). Os anúncios do portal já
-salvos continuam na página, sem serem removidos nem atualizados. Para manter o portal em dia nesse
-meio-tempo, salve as páginas de busca (e, se quiser, as dos anúncios) no seu navegador dentro de
-`dados/importar_dfimoveis/` e rode `./.venv/bin/python -m procurador.jobs.importar_dfimoveis` (instruções no topo do arquivo).
+O DF Imóveis barra acesso automatizado com a verificação anti-robô do Cloudflare ("Just a moment…",
+HTTP 403). O que o sistema faz, e o que ele **não** faz:
+
+- **Abre um Chromium comum, com janela** (o modo invisível é barrado), com a identidade padrão do navegador:
+  sem user-agent trocado nem disfarce. Numa máquina **sem tela** (servidor, WSL, contêiner) ele sobe sozinho um
+  **Xvfb**, uma tela virtual sem janela nenhuma. O instalador instala o `xvfb` se faltar (Debian/Ubuntu: `sudo apt install xvfb`).
+  Sem Xvfb a busca desse portal sai incompleta e a página diz o motivo.
+- **Não contorna a verificação.** Mesmo assim, na prática o site entrega a primeira página e pede a verificação
+  já na segunda: o sistema registra o bloqueio em `dados/dfimoveis_bloqueio.json` e só tenta de novo depois de
+  6 h, 12 h e então a cada 24 h. **A cobertura desse portal é parcial**, em qualquer máquina.
+- **Nada some por causa disso.** Busca incompleta não conta ausência: anúncios do portal já salvos continuam na
+  página, sem serem removidos nem atualizados.
+- **A página avisa.** Enquanto o DF Imóveis estiver bloqueado, sem tela ou com a última busca incompleta, as páginas
+  de aluguel e de venda mostram um aviso no topo com o motivo e um link para a importação. A mesma explicação aparece no
+  fim da instalação.
+- **O que funciona para ter a lista completa: importar pelo seu navegador.** Abra
+  `http://localhost:8001/dfimoveis_receber.html`, arraste o botão para a barra de favoritos, abra no seu navegador as
+  buscas do DF Imóveis (e, se quiser, os anúncios) e clique no favorito em cada página. Quem navega é você; o sistema só
+  lê o que você abriu. Também dá para salvar as páginas em `dados/importar_dfimoveis/` e rodar
+  `./.venv/bin/python -m procurador.jobs.importar_dfimoveis`.
 
 ## Verificação de existência das páginas
 

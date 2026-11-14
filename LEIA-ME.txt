@@ -8,6 +8,16 @@ junta tudo em duas páginas (uma de aluguel, uma de venda), com fotos,
 mapa, filtros e um jeito de configurar o que você quer (preço,
 quartos, se aceita pet, tamanho do lote, etc.).
 
+SOBRE O DF IMÓVEIS
+------------------
+
+O site DF Imóveis barra navegação automática, e este programa NÃO contorna
+isso. Ele entrega só a primeira página por tentativa, então a cobertura desse
+site é parcial. As páginas avisam quando isso acontece. Para a lista completa,
+abra http://localhost:8001/dfimoveis_receber.html (depois de instalar) e siga
+as instruções: você navega no seu navegador e o programa lê o que você abriu.
+Num computador sem tela (servidor), o programa usa uma tela virtual (xvfb).
+
 COMO INSTALAR
 -------------
 

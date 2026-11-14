@@ -361,13 +361,14 @@ def _processar_site_simples(modulo, limite_fotos: int, checar_presenca: bool = T
         detalhe = completar_fotos(modulo.SITE, modulo.buscar_detalhe, limite=limite_fotos)
     if checar_presenca:
         _registrar_site(modulo.SITE, len(anuncios), len({a["id"] for a in anuncios}), len(novos),
-                        presenca, detalhe, cron, completa)
+                        presenca, detalhe, cron, completa, motivo=getattr(modulo, "MOTIVO_INCOMPLETA", ""))
     return presenca
 
 
-def _registrar_site(site, encontrados, unicos, novos, presenca, detalhe, cron, completa):
+def _registrar_site(site, encontrados, unicos, novos, presenca, detalhe, cron, completa, motivo=""):
     execucoes.registrar(
         "aluguel", site,
+        **({"motivo": motivo} if motivo else {}),  # por que a busca não pôde rodar direito (ex.: sem_tela)
         estado=presenca.get("estado") or ("concluida" if completa else "incompleta"),
         busca_completa=bool(completa), encontrados=encontrados, unicos=unicos,
         duplicados_na_busca=encontrados - unicos, novos=novos,

@@ -4,13 +4,19 @@ O site atende um navegador comum, mas barra pedido HTTP direto (urllib) e navega
 "headless" (sem janela) com a tela do Cloudflare — foi isso que zerou a coleta em 09/11/2026.
 Por isso este scraper abre um Chromium NORMAL: com janela e com a identidade padrão do
 navegador, sem user-agent trocado nem nenhum disfarce. Uma janela pequena abre e fecha
-sozinha durante a busca; precisa de sessão gráfica (sem ela a busca sai como incompleta).
+sozinha durante a busca. Sem sessão gráfica (servidor, WSL, contêiner) sobe um Xvfb, uma tela
+virtual sem janela, e abre o mesmo navegador nela; sem Xvfb a busca sai incompleta e a página
+avisa o motivo.
 Se mesmo assim o site mostrar a verificação anti-robô, ela NÃO é contornada: o bloqueio é
 registrado e o scraper fica um tempo sem tentar (espera crescente).
 """
 import json
 import os
 import re
+import select
+import shutil
+import subprocess
+import sys
 import time
 from contextlib import contextmanager
 from datetime import datetime, timedelta
@@ -31,6 +37,17 @@ SITE = "DF Imóveis"
 class Bloqueado(Exception):
     """O site respondeu com o desafio anti-robô (não é erro de rede: não adianta repetir)."""
 
+
+ESPERA_XVFB_S = 15  # quanto esperar o Xvfb ficar pronto
+
+
+class SemTela(Exception):
+    """Sem sessão gráfica e sem Xvfb: o navegador visível não tem onde abrir."""
+
+
+# por que a última busca/visita não conseguiu abrir o navegador ("" = sem problema); vai para
+# execucoes.jsonl e dali para o aviso nas páginas
+MOTIVO_INCOMPLETA = ""
 
 ARQUIVO_BLOQUEIO = caminhos.arquivo("dfimoveis_bloqueio.json")
 ESPERAS_BLOQUEIO_H = (6, 12, 24)  # 1º, 2º e demais bloqueios seguidos
@@ -77,16 +94,51 @@ PAUSA_ENTRE_PAGINAS = 9
 TITULOS_DESAFIO = ("Just a moment", "Attention Required", "Cloudflare")
 
 
+def _precisa_de_tela_virtual() -> bool:
+    """Linux sem DISPLAY nem WAYLAND_DISPLAY (servidor, WSL, contêiner, ssh sem X)."""
+    return sys.platform.startswith("linux") and not os.environ.get("DISPLAY") and not os.environ.get("WAYLAND_DISPLAY")
+
+
+@contextmanager
+def _tela_virtual():
+    """Dá o DISPLAY a usar: None quando já existe tela; senão sobe um Xvfb (tela virtual, sem
+    janela nenhuma) e o encerra ao sair. Sem Xvfb levanta SemTela com o que fazer."""
+    if not _precisa_de_tela_virtual():
+        yield None
+        return
+    exe = shutil.which("Xvfb")
+    if not exe:
+        raise SemTela("não há tela (DISPLAY) e o Xvfb não está instalado; no Debian/Ubuntu: sudo apt install xvfb")
+    # -displayfd: o Xvfb escolhe um número livre e o escreve aqui quando está pronto (sem corrida)
+    proc = subprocess.Popen([exe, "-displayfd", "1", "-screen", "0", "1280x1024x24", "-nolisten", "tcp"],
+                            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+    try:
+        pronto, _, _ = select.select([proc.stdout], [], [], ESPERA_XVFB_S)
+        numero = proc.stdout.readline().strip() if pronto else ""
+        if not numero.isdigit():
+            raise SemTela(f"o Xvfb não ficou pronto em {ESPERA_XVFB_S:g} s (ele existe, mas não subiu)")
+        yield f":{numero}"
+    finally:
+        proc.terminate()
+        try:
+            proc.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+        proc.stdout.close()
+
+
 @contextmanager
 def _navegador():
-    """Uma aba de um Chromium comum (com janela). Fecha tudo ao sair."""
+    """Uma aba de um Chromium comum (com janela, real ou virtual). Fecha tudo ao sair."""
     from playwright.sync_api import sync_playwright
-    with sync_playwright() as p:
-        navegador = p.chromium.launch(headless=False, args=["--window-size=1000,800"])
-        try:
-            yield navegador.new_page()
-        finally:
-            navegador.close()
+    with _tela_virtual() as display:
+        env = {**os.environ, "DISPLAY": display} if display else None
+        with sync_playwright() as p:
+            navegador = p.chromium.launch(headless=False, args=["--window-size=1000,800"], env=env)
+            try:
+                yield navegador.new_page()
+            finally:
+                navegador.close()
 
 
 def _navegar(pg, url: str) -> tuple[int | None, str, str, str]:
@@ -246,7 +298,8 @@ def buscar_anuncios(
     preco_max: int, quartos_min: int, max_paginas: int = 400,
     modo: str = "aluguel", tipo_imovel: str = "casa",
 ) -> list[dict]:
-    global ULTIMA_BUSCA_COMPLETA
+    global ULTIMA_BUSCA_COMPLETA, MOTIVO_INCOMPLETA
+    MOTIVO_INCOMPLETA = ""
     # lote não tem quarto; casa: uma busca por valor de quartos (o filtro do site é exato)
     valores_quartos = [None] if tipo_imovel == "lote" or quartos_min <= 0 else list(range(max(quartos_min, 1), 6))
     todos = {}
@@ -259,7 +312,8 @@ def buscar_anuncios(
         with _navegador() as pg:
             completa = _varrer(pg, valores_quartos, todos, max_paginas, modo, tipo_imovel, preco_max)
     except Exception as erro:  # sem sessão gráfica, navegador não abriu...
-        print(f"[{SITE}] não consegui abrir o navegador ({type(erro).__name__}: {str(erro)[:120]}) — busca incompleta.")
+        MOTIVO_INCOMPLETA = "sem_tela" if isinstance(erro, SemTela) else "navegador"
+        print(f"[{SITE}] não consegui abrir o navegador ({type(erro).__name__}: {str(erro)[:160]}) — busca incompleta.")
         completa = False
     ULTIMA_BUSCA_COMPLETA = completa
     todos = list(todos.values())
@@ -280,7 +334,7 @@ _SEM_NAVEGADOR = False
 
 @contextmanager
 def sessao_detalhes():
-    global _PG_SESSAO, _SEM_NAVEGADOR
+    global _PG_SESSAO, _SEM_NAVEGADOR, MOTIVO_INCOMPLETA
     if em_espera():
         yield
         return
@@ -288,7 +342,8 @@ def sessao_detalhes():
         ctx = _navegador()
         _PG_SESSAO = ctx.__enter__()
     except Exception as erro:
-        print(f"[{SITE}] não consegui abrir o navegador ({type(erro).__name__}) — páginas de anúncio ficam para depois.")
+        MOTIVO_INCOMPLETA = MOTIVO_INCOMPLETA or ("sem_tela" if isinstance(erro, SemTela) else "navegador")
+        print(f"[{SITE}] não consegui abrir o navegador ({type(erro).__name__}: {str(erro)[:160]}) — páginas de anúncio ficam para depois.")
         _SEM_NAVEGADOR = True
         try:
             yield

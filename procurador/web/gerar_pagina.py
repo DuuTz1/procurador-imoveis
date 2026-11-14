@@ -8,7 +8,7 @@ from datetime import datetime
 
 from procurador.nucleo import cidades
 from procurador.nucleo.condominio import ROTULO_ESTADO, custo_total_confirmado, status_condominio
-from procurador.nucleo import caminhos
+from procurador.nucleo import caminhos, estado_fontes
 
 CAMINHO_CSV = caminhos.arquivo("anuncios.csv")
 CAMINHO_HTML = caminhos.arquivo("anuncios.html")
@@ -467,6 +467,10 @@ PAGINA = """<!doctype html>
   .link-config:hover {{ text-decoration: underline; }}
   .resumo {{ color: #666; margin: 0 0 20px; }}
   .resumo.destaque-novos {{ color: #17994e; font-weight: 600; margin-top: -14px; }}
+  .aviso-fonte {{ margin: 0 0 14px; padding: 9px 12px; border-radius: 8px; font-size: .82rem; line-height: 1.45;
+    background: rgba(240,160,48,.16); color: #7a4a00; border: 1px solid rgba(240,160,48,.45); }}
+  .aviso-fonte a {{ color: #2d7dd2; font-weight: 600; white-space: nowrap; }}
+  @media (prefers-color-scheme: dark) {{ .aviso-fonte {{ color: #f0c070; }} .aviso-fonte a {{ color: #5b9fe0; }} }}
   .filtros {{
     display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
     margin: 0 0 20px; padding: 14px; background: #fff; border-radius: 10px;
@@ -635,6 +639,7 @@ PAGINA = """<!doctype html>
     </div>
   </div>
   <p class="resumo">{total} anúncios · atualizado em {atualizado_em} · próxima atualização em <span id="contagem-refresh">--</span></p>
+  {aviso_fontes_html}
   <p class="resumo destaque-novos" id="resumo-novos" hidden></p>
 
   <div class="filtros">
@@ -907,6 +912,10 @@ def gerar(
         href, texto = link_alternativa
         link_alternativa_html = f'<a class="link-config" href="{html.escape(href)}">{html.escape(texto)}</a>'
 
+    aviso = estado_fontes.aviso_dfimoveis()
+    aviso_fontes_html = (f'<p class="aviso-fonte" role="note">⚠ {html.escape(aviso["texto"])} '
+                         f'<a href="{html.escape(aviso["link"])}">{html.escape(aviso["rotulo_link"])}</a></p>') if aviso else ""
+
     gerado_em = datetime.now()
     pagina = PAGINA.format(
         total=len(anuncios), atualizado_em=gerado_em.strftime("%Y-%m-%d %H:%M"),
@@ -915,7 +924,7 @@ def gerar(
         dados_json=_json_no_html(lista), excluidos_json=_json_no_html(lista_excluidos),
         opcoes_excluidos=opcoes_excluidos, script=SCRIPT,
         titulo_pagina=html.escape(titulo_pagina), link_config=html.escape(link_config),
-        link_alternativa_html=link_alternativa_html, filtro_tipo=filtro_tipo, filtro_custo=filtro_custo,
+        link_alternativa_html=link_alternativa_html, aviso_fontes_html=aviso_fontes_html, filtro_tipo=filtro_tipo, filtro_custo=filtro_custo,
         filtro_financiamento=filtro_financiamento,
     )
 

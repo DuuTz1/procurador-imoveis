@@ -57,6 +57,23 @@ def instalar_dependencias(sistema):
         rodar(sys.executable, "-m", "playwright", "install", "chromium")
 
 
+def garantir_tela_virtual(sistema):
+    """O DF Imóveis só atende um navegador com janela. Sem tela (servidor, WSL, contêiner) o sistema
+    usa o Xvfb, uma tela virtual sem janela: instala se faltar (apt) ou diz como fazer."""
+    import shutil
+    if sistema != "Linux" or os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY") or shutil.which("Xvfb"):
+        return
+    print("\n==> este computador não tem tela: o DF Imóveis precisa dela, então vou instalar o Xvfb (tela virtual, sem janela)")
+    if shutil.which("apt-get"):
+        try:
+            rodar("sudo", "apt-get", "install", "-y", "xvfb")
+            return
+        except (subprocess.CalledProcessError, OSError):
+            pass
+    print("    não consegui instalar o Xvfb sozinho. Instale o pacote 'xvfb' da sua distro; sem ele o DF Imóveis "
+          "fica de fora (o resto funciona normalmente).")
+
+
 def preparar_paginas():
     """Gera anuncios.html e anuncios_venda.html já na instalação (vazias, se for
     a primeira vez) — senão os links entre as páginas dão 404 até a primeira
@@ -117,6 +134,8 @@ def main():
 
     instalar_dependencias(sistema)
 
+    garantir_tela_virtual(sistema)
+
     print("\n==> preparando as páginas (aluguel e venda)")
     preparar_paginas()
 
@@ -144,6 +163,11 @@ def main():
         "As buscas rodam sozinhas enquanto esta janela estiver aberta: aluguel de "
         "hora em hora, venda de 3 em 3 horas (das 5h às 23h). A primeira de cada "
         "uma começa agora e demora — a lista vai se preenchendo conforme termina.\n"
+        "\n"
+        "Sobre o DF Imóveis: o site barra navegação automática e o sistema NÃO contorna isso. Ele entrega só a "
+        "primeira página por tentativa, então a cobertura desse portal é parcial. As páginas avisam quando isso "
+        "acontece. Para a lista completa, use o botão de importação em "
+        f"http://localhost:{PORTA}/dfimoveis_receber.html (você navega no seu navegador, o sistema lê).\n"
         "\n"
         "Deixe esta janela aberta enquanto estiver usando. Pra fechar tudo, feche "
         "a janela ou aperte Ctrl+C.\n"
