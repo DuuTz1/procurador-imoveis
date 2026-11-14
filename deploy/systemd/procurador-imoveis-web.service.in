@@ -6,7 +6,7 @@ Wants=network-online.target
 [Service]
 Type=simple
 WorkingDirectory=__DIR__
-ExecStart=/usr/bin/python3 __DIR__/servidor.py
+ExecStart=__DIR__/.venv/bin/python -m procurador.web.servidor
 Restart=on-failure
 RestartSec=5
 
