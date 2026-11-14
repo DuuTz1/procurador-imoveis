@@ -75,4 +75,4 @@ fi
 echo
 echo "Instalando o que falta e subindo o programa..."
 echo
-exec ./.venv/bin/python instalar.py
+exec ./.venv/bin/python -m procurador.instalacao

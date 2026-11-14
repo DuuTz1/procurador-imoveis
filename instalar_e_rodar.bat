@@ -49,7 +49,7 @@ if errorlevel 1 (
 echo.
 echo Instalando o que falta e subindo o programa...
 echo.
-".venv\Scripts\python.exe" instalar.py
+".venv\Scripts\python.exe" -m procurador.instalacao
 pause
 exit /b 0
 
