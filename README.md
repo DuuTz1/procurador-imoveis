@@ -462,3 +462,11 @@ com a própria configuração, e os portais enxergam o IP de quem roda.
 Uso responsável: o sistema não contorna CAPTCHA nem verificação anti-robô dos portais; ao ver o
 desafio ele registra o bloqueio e espera. Não aumente a frequência das buscas nem a
 concorrência sem necessidade, e respeite os termos de uso de cada site.
+
+## Proteção contra vazamento (gancho de pré-commit)
+
+`deploy/hooks/pre-commit` barra, antes do commit, arquivos de dados/segredo (`notificacoes.json`,
+CSVs, logs, `.venv`...), arquivos grandes ou binários e conteúdo com token, chave, e-mail, IP ou
+caminho pessoal; também recusa o valor real do seu `notificacoes.json` mesmo fora de qualquer padrão.
+Ative uma vez por clone com `bash deploy/instalar_hooks.sh`. Conferir tudo sem commitar:
+`python3 deploy/hooks/pre-commit --tudo`. Testes: `python3 testes_hook.py`.

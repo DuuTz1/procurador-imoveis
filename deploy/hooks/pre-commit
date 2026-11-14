@@ -1,0 +1,162 @@
+#!/usr/bin/env python3
+"""Barra segredos, dados e identidade pessoal ANTES de entrarem num commit.
+
+Ativar (uma vez por clone):  bash deploy/instalar_hooks.sh
+Conferir o repositório inteiro, sem commitar:  python3 deploy/hooks/pre-commit --tudo
+
+Só lê o que está no índice (o que iria no commit) e nunca imprime o valor achado
+(mostra só o começo, mascarado). Se for um falso positivo e você tem certeza,
+`git commit --no-verify` pula a checagem; não use isso para "fazer passar" um segredo.
+"""
+import fnmatch
+import json
+import os
+import re
+import subprocess
+import sys
+
+# arquivos que nunca podem ser versionados (nome ou caminho); os *.example* são permitidos
+PROIBIDOS = [
+    "notificacoes.json", "notificacoes_enviadas.json", "config.json", "config_venda.json",
+    "*.csv", "*.jsonl", "*.log", "*.lock", ".scan.lock*", ".portal_*.lock", "anuncios*.html",
+    "*.zip", "*.tar", "*.tar.gz", "*.tgz", "*.pem", "*.key", "*.p12", "id_rsa*", "id_ed25519*",
+    ".env", ".env.*", "dfimoveis_bloqueio.json", "rechecagem_descricoes.json",
+    "quintoandar_ids_vistos*.txt", "olx_cidade_revisada.txt", "relatorio_harness.*", "*.pyc",
+]
+PASTAS_PROIBIDAS = (".venv/", "backups/", "harness_cache/", "importar_dfimoveis/", "__pycache__/")
+TAMANHO_MAX = 500 * 1024
+BINARIOS_OK = {".png", ".jpg", ".jpeg", ".gif", ".ico", ".svg", ".webp"}
+
+PADROES = [
+    ("token do Telegram", re.compile(r"\b\d{8,10}:AA[\w-]{30,}")),
+    ("token do GitHub", re.compile(r"\b(?:gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{20,})")),
+    ("chave da AWS", re.compile(r"\bAKIA[0-9A-Z]{16}\b")),
+    ("chave privada", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----")),
+    ("token do Slack", re.compile(r"\bxox[baprs]-[A-Za-z0-9-]{10,}")),
+    ("chave de API (sk-)", re.compile(r"\bsk-[A-Za-z0-9]{20,}")),
+    ("JWT", re.compile(r"\beyJ[\w-]{15,}\.[\w-]{15,}\.[\w-]{10,}")),
+    ("caminho pessoal", re.compile(r"(?:/home|/Users)/(?!user\b|usuario\b|seu-usuario\b|fulano\b|nome\b)[A-Za-z0-9_.-]+/")),
+    ("caminho pessoal (Windows)", re.compile(r"[A-Za-z]:\\Users\\(?!user\b|usuario\b)[A-Za-z0-9_.-]+")),
+    ("endereço IP", re.compile(r"(?<![\w./-])(?!127\.|0\.0\.0\.0)(?:\d{1,3}\.){3}\d{1,3}(?![\w.-])")),
+]
+# TLD com letras ("leaflet@1.9.4" não é e-mail); o lookbehind impede começar no meio de uma sequência
+# longa (sem ele, uma linha enorme sem "@" vira O(n²) e o commit trava)
+EMAIL = re.compile(r"(?<![\w.+-])[\w.+-]{1,64}@((?:[\w-]+\.)+[A-Za-z]{2,})")
+EMAIL_OK = ("users.noreply.github.com", "anthropic.com", "github.com", "example.com", "example.org", "exemplo.com", "exemplo.invalid")
+
+
+def git(*args, texto=True):
+    return subprocess.run(["git", *args], capture_output=True, text=texto, check=False)
+
+
+def mascarar(valor):
+    return valor[:4] + "…" + f"({len(valor)} caracteres)"
+
+
+def valores_locais():
+    """Token e chat_id reais, se este computador tiver o notificacoes.json (que fica fora do git)."""
+    raiz = git("rev-parse", "--show-toplevel").stdout.strip()
+    try:
+        with open(os.path.join(raiz, "notificacoes.json"), encoding="utf-8") as f:
+            cfg = json.load(f)
+    except (OSError, ValueError):
+        return []
+    saida = []
+    for chave in ("telegram_token", "telegram_chat_id"):
+        v = str(cfg.get(chave) or "").strip()
+        if len(v) >= 6:
+            saida.append((f"valor real de {chave}", v))
+    token = str(cfg.get("telegram_token") or "")
+    if ":" in token and len(token.split(":")[0]) >= 6:
+        saida.append(("id do bot do Telegram", token.split(":")[0]))
+    return saida
+
+
+def nome_proibido(caminho):
+    base = os.path.basename(caminho)
+    if base.endswith((".example", ".example.json", ".example.env")) or ".example." in base:
+        return None
+    if any(caminho.startswith(p) or f"/{p}" in caminho for p in PASTAS_PROIBIDAS):
+        return "pasta que guarda dados/ambiente local"
+    for padrao in PROIBIDOS:
+        if fnmatch.fnmatch(base, padrao) or fnmatch.fnmatch(caminho, padrao):
+            return f"arquivo de dados/segredo ({padrao})"
+    return None
+
+
+def linhas_para_ver(modo_tudo):
+    """(arquivo, texto da linha) do que vai ser versionado."""
+    if modo_tudo:
+        for caminho in git("ls-files", "-z").stdout.split("\0"):
+            if not caminho:
+                continue
+            blob = git("show", f":{caminho}", texto=False).stdout
+            if b"\0" in blob:
+                continue
+            for linha in blob.decode("utf-8", "replace").splitlines():
+                yield caminho, linha
+        return
+    arquivo = None
+    diff = git("diff", "--cached", "-U0", "--no-color", "--diff-filter=ACMR").stdout
+    for linha in diff.splitlines():
+        if linha.startswith("+++ b/"):
+            arquivo = linha[6:]
+        elif linha.startswith("+") and not linha.startswith("+++"):
+            yield arquivo, linha[1:]
+
+
+def main():
+    modo_tudo = "--tudo" in sys.argv
+    achados = []
+    if modo_tudo:
+        arquivos = [c for c in git("ls-files", "-z").stdout.split("\0") if c]
+    else:
+        arquivos = [c for c in git("diff", "--cached", "--name-only", "--diff-filter=ACMR", "-z").stdout.split("\0") if c]
+
+    for caminho in arquivos:
+        motivo = nome_proibido(caminho)
+        if motivo:
+            achados.append((caminho, motivo, ""))
+            continue
+        tamanho = git("cat-file", "-s", f":{caminho}").stdout.strip()
+        if tamanho.isdigit() and int(tamanho) > TAMANHO_MAX:
+            achados.append((caminho, f"arquivo grande ({int(tamanho) // 1024} KB; dados não vão pro git)", ""))
+        if os.path.splitext(caminho)[1].lower() not in BINARIOS_OK:
+            blob = git("show", f":{caminho}", texto=False).stdout[:8000]
+            if b"\0" in blob:
+                achados.append((caminho, "arquivo binário", ""))
+
+    locais = valores_locais()
+    for caminho, linha in linhas_para_ver(modo_tudo):
+        if nome_proibido(caminho or ""):
+            continue
+        for rotulo, valor in locais:
+            if valor in linha:
+                achados.append((caminho, rotulo, mascarar(valor)))
+        for rotulo, regex in PADROES:
+            m = regex.search(linha)
+            if m:
+                achados.append((caminho, rotulo, mascarar(m.group(0))))
+        for m in EMAIL.finditer(linha):
+            if not m.group(1).lower().endswith(EMAIL_OK):
+                achados.append((caminho, "e-mail", mascarar(m.group(0))))
+
+    vistos, unicos = set(), []
+    for a in achados:
+        if a not in vistos:
+            vistos.add(a)
+            unicos.append(a)
+    if not unicos:
+        if modo_tudo:
+            print(f"pre-commit: {len(arquivos)} arquivo(s) conferidos, nada suspeito.")
+        return 0
+    print("\n✋ Commit barrado: isto não deveria ir para o repositório:\n", file=sys.stderr)
+    for caminho, rotulo, amostra in unicos:
+        print(f"  • {caminho}: {rotulo}" + (f"  [{amostra}]" if amostra else ""), file=sys.stderr)
+    print("\nTire do commit (git restore --staged <arquivo>) ou, se for falso positivo e você tem certeza,"
+          "\nuse git commit --no-verify. Nunca use isso para fazer passar um segredo.\n", file=sys.stderr)
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
